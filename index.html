@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>voidlurer compiler</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0a0a0a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    .card {
+      max-width: 820px;
+      width: 100%;
+      background: #111;
+      border-radius: 2.5rem;
+      padding: 2rem 2rem 2.2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.9), 0 0 0 1px #2a2a2a;
+      border: 1px solid #222;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 1.5rem;
+      letter-spacing: 0.02em;
+      color: #ccc;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid #222;
+      padding-bottom: 0.6rem;
+      text-transform: lowercase;
+    }
+
+    h1 small {
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: #555;
+      background: #1a1a1a;
+      padding: 0.15rem 0.8rem;
+      border-radius: 40px;
+      border: 1px solid #2a2a2a;
+      margin-left: 0.3rem;
+    }
+
+    .greeting {
+      color: #666;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 1.2rem;
+      padding-left: 0.2rem;
+      border-left: 2px solid #333;
+      padding-left: 0.9rem;
+      font-weight: 300;
+    }
+
+    .paste-area {
+      background: #0d0d0d;
+      border-radius: 1.6rem;
+      padding: 0.4rem;
+      border: 1px solid #262626;
+      transition: border 0.15s;
+      margin-bottom: 1.2rem;
+    }
+
+    .paste-area:focus-within {
+      border-color: #666;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.04);
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      resize: vertical;
+      padding: 1rem 1.2rem;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #d4d4d4;
+      outline: none;
+      min-height: 110px;
+      border-radius: 1.4rem;
+    }
+
+    textarea::placeholder {
+      color: #3a3a3a;
+      font-weight: 300;
+    }
+
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem 0.9rem;
+      align-items: center;
+      justify-content: space-between;
+      margin: 1.1rem 0 1.4rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      color: #aaa;
+      font-weight: 400;
+      font-size: 0.85rem;
+      padding: 0.5rem 1.3rem;
+      border-radius: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+      font-family: inherit;
+      letter-spacing: 0.02em;
+    }
+
+    button:hover {
+      background: #262626;
+      border-color: #555;
+      color: #ddd;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: #222;
+      border-color: #3a3a3a;
+      color: #ccc;
+    }
+
+    button.primary:hover {
+      background: #2e2e2e;
+      border-color: #666;
+      color: #fff;
+    }
+
+    button.danger {
+      background: #1a1a1a;
+      border-color: #2a2a2a;
+    }
+
+    button.danger:hover {
+      background: #2a1a1a;
+      border-color: #663333;
+      color: #dd9999;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem 0.9rem;
+      flex-wrap: wrap;
+      background: #0d0d0d;
+      padding: 0.3rem 0.9rem 0.3rem 1.2rem;
+      border-radius: 40px;
+      border: 1px solid #262626;
+    }
+
+    .speed-group label {
+      color: #555;
+      font-size: 0.8rem;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+    }
+
+    .speed-group input[type="range"] {
+      width: 120px;
+      height: 4px;
+      background: #2a2a2a;
+      border-radius: 10px;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+    }
+
+    .speed-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #666;
+      border-radius: 50%;
+      border: 2px solid #0a0a0a;
+      box-shadow: 0 0 0 1px #444;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+
+    .speed-group input[type="range"]::-webkit-slider-thumb:hover {
+      background: #888;
+      transform: scale(1.08);
+    }
+
+    .speed-value {
+      min-width: 2.5rem;
+      text-align: center;
+      color: #ccc;
+      font-weight: 400;
+      font-size: 0.9rem;
+      background: #0a0a0a;
+      padding: 0.1rem 0.4rem;
+      border-radius: 30px;
+    }
+
+    .typewriter-stage {
+      background: #0a0a0a;
+      border-radius: 1.6rem;
+      padding: 1.2rem 1.6rem;
+      border: 1px solid #222;
+      min-height: 110px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: #d4d4d4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0.6rem 0 0.4rem;
+      position: relative;
+      transition: border 0.15s;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .typewriter-stage:empty::before {
+      content: "paste your code & run";
+      color: #3a3a3a;
+      font-weight: 300;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+    }
+
+    .typewriter-stage .cursor-blink {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #888;
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: flex-end;
+      font-size: 0.75rem;
+      color: #3a3a3a;
+      margin-top: 0.25rem;
+      padding-right: 0.3rem;
+      letter-spacing: 0.04em;
+      gap: 1.4rem;
+    }
+
+    .status-line span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      background: #111;
+      padding: 0.15rem 0.6rem;
+      border-radius: 30px;
+      border: 1px solid #262626;
+      color: #555;
+    }
+
+    .footer {
+      margin-top: 0.3rem;
+      display: flex;
+      justify-content: flex-end;
+      color: #222;
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+    }
+
+    @media (max-width: 550px) {
+      .card { padding: 1.3rem; }
+      .control-bar { flex-direction: column; align-items: stretch; }
+      .speed-group { justify-content: space-between; }
+      .speed-group input[type="range"] { width: 100%; }
+      .actions { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>
+    voidlurer compiler
+    <small>v0.1</small>
+  </h1>
+
+  <div class="greeting">hi master</div>
+
+  <div class="paste-area">
+    <textarea id="codeInput" placeholder="paste your code here …" spellcheck="false"></textarea>
+  </div>
+
+  <div class="control-bar">
+    <div class="actions">
+      <button id="playBtn" class="primary">run</button>
+      <button id="pauseBtn">pause</button>
+      <button id="resetBtn" class="danger">reset</button>
+    </div>
+
+    <div class="speed-group">
+      <label for="speedRange">speed</label>
+      <input type="range" id="speedRange" min="30" max="400" value="110" step="1">
+      <span class="speed-value" id="speedDisplay">110</span>
+      <span style="color:#3a3a3a; font-size:0.7rem;">ms</span>
+    </div>
+  </div>
+
+  <div id="typewriterOutput" class="typewriter-stage"></div>
+
+  <div class="status-line">
+    <span><span id="charCount">0</span> chars</span>
+    <span><span id="pauseCount">0</span> pauses</span>
+    <span class="badge" id="statusBadge">idle</span>
+  </div>
+  <div class="footer">pauses at . , ; : ) } ]</div>
+</div>
+
+<script>
+  (function() {
+    const textarea = document.getElementById('codeInput');
+    const outputEl = document.getElementById('typewriterOutput');
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedRange = document.getElementById('speedRange');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const charCountSpan = document.getElementById('charCount');
+    const pauseCountSpan = document.getElementById('pauseCount');
+    const statusBadge = document.getElementById('statusBadge');
+
+    let fullCode = '';
+    let typedChars = '';
+    let currentIndex = 0;
+    let isPlaying = false;
+    let isPaused = false;
+    let timer = null;
+    let pauseCounter = 0;
+
+    const PAUSE_SET = new Set(['.', ',', ';', ':', ')', '}', ']']);
+
+    let baseDelay = 110;
+    const PAUSE_EXTRA_MS = 1800;
+
+    function updateStatus(text) {
+      statusBadge.textContent = text;
+    }
+
+    function updateCharCount() {
+      charCountSpan.textContent = typedChars.length;
+    }
+
+    function updatePauseCount() {
+      pauseCountSpan.textContent = pauseCounter;
+    }
+
+    function renderOutput() {
+      let content = typedChars;
+      if (isPlaying || isPaused) {
+        content += '<span class="cursor-blink"></span>';
+      }
+      outputEl.innerHTML = content;
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function stopPlayback(resetTyped = false) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      isPlaying = false;
+      isPaused = false;
+      if (resetTyped) {
+        typedChars = '';
+        currentIndex = 0;
+        pauseCounter = 0;
+        updatePauseCount();
+        updateCharCount();
+        renderOutput();
+        updateStatus('idle');
+      } else {
+        renderOutput();
+        updateStatus('idle');
+      }
+    }
+
+    function typeNext() {
+      if (!isPlaying || isPaused) {
+        return;
+      }
+
+      if (currentIndex >= fullCode.length) {
+        stopPlayback(false);
+        updateStatus('done');
+        renderOutput();
+        return;
+      }
+
+      const ch = fullCode[currentIndex];
+      typedChars += ch;
+      currentIndex++;
+      updateCharCount();
+
+      const isPauseChar = PAUSE_SET.has(ch);
+
+      renderOutput();
+
+      if (isPauseChar) {
+        pauseCounter++;
+        updatePauseCount();
+        timer = setTimeout(() => {
+          timer = null;
+          typeNext();
+        }, PAUSE_EXTRA_MS);
+        return;
+      }
+
+      timer = setTimeout(() => {
+        timer = null;
+        typeNext();
+      }, baseDelay);
+    }
+
+    function startPlayback() {
+      if (isPlaying && !isPaused) {
+        return;
+      }
+
+      if (isPaused) {
+        isPaused = false;
+        isPlaying = true;
+        updateStatus('running');
+        renderOutput();
+        typeNext();
+        return;
+      }
+
+      const code = textarea.value;
+      if (code.length === 0) {
+        outputEl.innerHTML = '';
+        updateStatus('empty');
+        return;
+      }
+
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      fullCode = code;
+      typedChars = '';
+      currentIndex = 0;
+      pauseCounter = 0;
+      updatePauseCount();
+      updateCharCount();
+
+      isPlaying = true;
+      isPaused = false;
+      updateStatus('running');
+      renderOutput();
+      typeNext();
+    }
+
+    function pausePlayback() {
+      if (!isPlaying || isPaused) {
+        return;
+      }
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      isPaused = true;
+      isPlaying = true;
+      updateStatus('paused');
+      renderOutput();
+    }
+
+    function resetPlayback() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      isPlaying = false;
+      isPaused = false;
+      typedChars = '';
+      currentIndex = 0;
+      pauseCounter = 0;
+      updatePauseCount();
+      updateCharCount();
+      outputEl.innerHTML = '';
+      updateStatus('idle');
+    }
+
+    function updateSpeed() {
+      const val = parseInt(speedRange.value, 10);
+      speedDisplay.textContent = val;
+      baseDelay = val;
+    }
+
+    speedRange.addEventListener('input', updateSpeed);
+    updateSpeed();
+
+    playBtn.addEventListener('click', startPlayback);
+    pauseBtn.addEventListener('click', pausePlayback);
+    resetBtn.addEventListener('click', resetPlayback);
+
+    textarea.addEventListener('input', function() {
+      if (isPlaying || isPaused) {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        isPlaying = false;
+        isPaused = false;
+        typedChars = '';
+        currentIndex = 0;
+        pauseCounter = 0;
+        updatePauseCount();
+        updateCharCount();
+        outputEl.innerHTML = '';
+        updateStatus('idle');
+      }
+    });
+
+    resetPlayback();
+  })();
+</script>
+</body>
+</html>
